@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SAWAD Bakery</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --cream: #faf3e8;
+  --warm-white: #fff9f0;
+  --brown-dark: #2c1a0e;
+  --brown-mid: #6b3e26;
+  --brown-light: #c4855a;
+  --gold: #c9a84c;
+  --gold-light: #e8cc80;
+  --text: #2c1a0e;
+  --text-muted: #7a5c44;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--cream);
+  color: var(--text);
+  overflow-x: hidden;
+}
+
+/* ─── PAGE LOADER ─── */
+#page-loader {
+  position: fixed; inset: 0; z-index: 9999;
+  background: var(--brown-dark);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 32px;
+  transition: opacity 0.6s ease, visibility 0.6s ease;
+}
+#page-loader.hidden {
+  opacity: 0; visibility: hidden;
+}
+.loader-logo {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 52px; font-weight: 300; letter-spacing: 12px;
+  color: var(--cream);
+  animation: loaderPulse 1.8s ease-in-out infinite;
+}
+.loader-logo span { color: var(--gold); font-style: italic; }
+.loader-tagline {
+  font-size: 11px; letter-spacing: 5px; text-transform: uppercase;
+  color: rgba(255,249,240,0.4);
+  animation: loaderFadeIn 0.8s ease 0.3s both;
+}
+.loader-bar-wrap {
+  width: 200px; height: 1px;
+  background: rgba(255,249,240,0.15);
+  position: relative; overflow: hidden;
+}
+.loader-bar {
+  position: absolute; left: 0; top: 0; height: 100%;
+  background: var(--gold);
+  animation: loaderBar 1.8s cubic-bezier(0.4,0,0.2,1) forwards;
+}
+.loader-bread {
+  font-size: 36px;
+  animation: loaderBread 1.2s ease-in-out infinite alternate;
+}
+@keyframes loaderPulse {
+  0%,100% { opacity: 1; } 50% { opacity: 0.6; }
+}
+@keyframes loaderFadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes loaderBar {
+  0% { width: 0%; } 60% { width: 80%; } 100% { width: 100%; }
+}
+@keyframes loaderBread {
+  from { transform: rotate(-8deg) scale(0.95); }
+  to   { transform: rotate(8deg) scale(1.05); }
+}
+
+/* ─── CART COUNT BOUNCE ─── */
+@keyframes cartBounce {
+  0%   { transform: scale(1); }
+  30%  { transform: scale(1.5); }
+  60%  { transform: scale(0.85); }
+  80%  { transform: scale(1.15); }
+  100% { transform: scale(1); }
+}
+.cart-count.bounce {
+  animation: cartBounce 0.5s cubic-bezier(0.36,0.07,0.19,0.97);
+}
+
+/* ─── FLYING ITEM TO CART ─── */
+.fly-item {
+  position: fixed;
+  width: 14px; height: 14px;
+  background: var(--gold);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 9998;
+  transition: none;
+}
+
+/* ─── CART ITEM SLIDE-IN ─── */
+@keyframes cartItemIn {
+  from { opacity: 0; transform: translateX(30px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+.cart-item {
+  animation: cartItemIn 0.35s cubic-bezier(0.4,0,0.2,1) both;
+}
+
+/* ─── CART ITEM SLIDE-OUT ─── */
+.cart-item.removing {
+  animation: cartItemOut 0.3s ease forwards;
+}
+@keyframes cartItemOut {
+  to { opacity: 0; transform: translateX(40px); max-height: 0; padding: 0; overflow: hidden; }
+}
+
+/* ─── ADD BTN SUCCESS FLASH ─── */
+@keyframes addBtnFlash {
+  0%   { background: var(--brown-dark); transform: scale(1); }
+  30%  { background: var(--gold); transform: scale(1.25) rotate(20deg); }
+  70%  { background: #4caf7d; transform: scale(0.9); }
+  100% { background: var(--brown-dark); transform: scale(1); }
+}
+.add-btn.added {
+  animation: addBtnFlash 0.55s cubic-bezier(0.36,0.07,0.19,0.97);
+}
+
+/* ─── CART DRAWER SHAKE (empty order) ─── */
+@keyframes drawerShake {
+  0%,100% { transform: translateX(0); }
+  20%     { transform: translateX(-8px); }
+  40%     { transform: translateX(8px); }
+  60%     { transform: translateX(-5px); }
+  80%     { transform: translateX(5px); }
+}
+.cart-drawer.shake {
+  animation: drawerShake 0.4s ease;
+}
+
+/* ─── CART TOTAL POP ─── */
+@keyframes totalPop {
+  0%   { transform: scale(1); color: var(--brown-dark); }
+  40%  { transform: scale(1.3); color: var(--gold); }
+  100% { transform: scale(1); color: var(--brown-dark); }
+}
+.cart-total-val.pop {
+  animation: totalPop 0.4s ease;
+}
+
+/* ─── RIPPLE ON ADD BTN ─── */
+.add-btn { position: relative; overflow: hidden; }
+.ripple {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.45);
+  transform: scale(0);
+  animation: rippleAnim 0.5s linear;
+  pointer-events: none;
+}
+@keyframes rippleAnim {
+  to { transform: scale(4); opacity: 0; }
+}
+
+/* ─── NAV ─── */
+nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 18px 48px;
+  background: rgba(250,243,232,0.92);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(201,168,76,0.2);
+}
+.nav-logo {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 28px; font-weight: 600;
+  letter-spacing: 4px; color: var(--brown-dark);
+}
+.nav-links { display: flex; gap: 32px; list-style: none; }
+.nav-links a {
+  font-size: 13px; letter-spacing: 1.5px; text-transform: uppercase;
+  color: var(--text-muted); text-decoration: none;
+  transition: color 0.3s;
+}
+.nav-links a:hover { color: var(--gold); }
+.nav-cart {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 13px; letter-spacing: 1px; text-transform: uppercase;
+  color: var(--brown-dark); cursor: pointer;
+  background: none; border: 1px solid var(--brown-dark); padding: 8px 16px;
+  transition: all 0.3s;
+}
+.nav-cart:hover { background: var(--brown-dark); color: var(--cream); }
+.cart-count {
+  background: var(--gold); color: var(--brown-dark);
+  border-radius: 50%; width: 20px; height: 20px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 500;
+}
+
+/* ─── HERO ─── */
+.hero {
+  min-height: 100vh;
+  display: grid; grid-template-columns: 1fr 1fr;
+  padding-top: 80px;
+}
+.hero-left {
+  display: flex; flex-direction: column; justify-content: center;
+  padding: 80px 64px;
+  background: var(--warm-white);
+}
+.hero-tag {
+  font-size: 11px; letter-spacing: 4px; text-transform: uppercase;
+  color: var(--gold); margin-bottom: 24px;
+  display: flex; align-items: center; gap: 12px;
+}
+.hero-tag::before {
+  content: ''; width: 40px; height: 1px; background: var(--gold);
+}
+.hero-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: clamp(60px, 8vw, 100px);
+  font-weight: 300; line-height: 0.9;
+  color: var(--brown-dark); margin-bottom: 32px;
+}
+.hero-title em { font-style: italic; color: var(--brown-light); }
+.hero-subtitle {
+  font-size: 15px; line-height: 1.8; color: var(--text-muted);
+  max-width: 400px; margin-bottom: 48px;
+}
+.hero-actions { display: flex; gap: 16px; align-items: center; }
+.btn-primary {
+  background: var(--brown-dark); color: var(--cream);
+  padding: 14px 32px; border: none; cursor: pointer;
+  font-family: 'DM Sans', sans-serif; font-size: 12px;
+  letter-spacing: 2px; text-transform: uppercase;
+  transition: all 0.3s;
+}
+.btn-primary:hover { background: var(--brown-mid); }
+.btn-ghost {
+  background: none; color: var(--brown-dark);
+  padding: 14px 32px; border: 1px solid currentColor; cursor: pointer;
+  font-family: 'DM Sans', sans-serif; font-size: 12px;
+  letter-spacing: 2px; text-transform: uppercase;
+  transition: all 0.3s; text-decoration: none; display: inline-block;
+}
+.btn-ghost:hover { background: var(--brown-dark); color: var(--cream); border-color: var(--brown-dark); }
+
+.hero-stats {
+  display: flex; gap: 48px; margin-top: 64px;
+  padding-top: 48px; border-top: 1px solid rgba(44,26,14,0.1);
+}
+.stat-num {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 36px; font-weight: 600; color: var(--brown-dark);
+}
+.stat-label { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--text-muted); margin-top: 4px; }
+
+.hero-right {
+  position: relative; overflow: hidden;
+  background: var(--brown-dark);
+}
+.hero-img {
+  width: 100%; height: 100%; object-fit: cover; opacity: 0.75;
+  transform: scale(1.05);
+  transition: transform 8s ease;
+}
+.hero-right:hover .hero-img { transform: scale(1); }
+.hero-img-overlay {
+  position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgba(44,26,14,0.4) 0%, transparent 60%);
+}
+.hero-badge {
+  position: absolute; bottom: 48px; left: -20px;
+  background: var(--gold); color: var(--brown-dark);
+  padding: 20px 32px 20px 52px;
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 15px; font-style: italic;
+}
+
+/* ─── SECTION HEADER ─── */
+.section-header {
+  text-align: center; padding: 80px 48px 48px;
+}
+.section-tag {
+  font-size: 11px; letter-spacing: 4px; text-transform: uppercase;
+  color: var(--gold); margin-bottom: 16px;
+}
+.section-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: clamp(36px, 5vw, 56px); font-weight: 300;
+  color: var(--brown-dark); line-height: 1.1;
+}
+.section-title em { font-style: italic; }
+.section-divider {
+  width: 60px; height: 1px; background: var(--gold);
+  margin: 24px auto 0;
+}
+
+/* ─── FILTERS ─── */
+.filters {
+  display: flex; justify-content: center; gap: 4px;
+  padding: 0 48px 40px;
+}
+.filter-btn {
+  padding: 10px 24px; border: 1px solid transparent;
+  background: none; cursor: pointer;
+  font-family: 'DM Sans', sans-serif; font-size: 12px;
+  letter-spacing: 1.5px; text-transform: uppercase;
+  color: var(--text-muted); transition: all 0.3s;
+}
+.filter-btn:hover, .filter-btn.active {
+  border-color: var(--brown-dark);
+  background: var(--brown-dark); color: var(--cream);
+}
+
+/* ─── PRODUCTS ─── */
+.products-section { background: var(--warm-white); padding-bottom: 80px; }
+.products {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 1px; padding: 0 48px;
+  background: rgba(44,26,14,0.08);
+}
+.card {
+  background: var(--warm-white);
+  overflow: hidden; cursor: pointer;
+  transition: all 0.4s;
+  opacity: 0; transform: translateY(20px);
+  animation: fadeUp 0.5s forwards;
+}
+.card:hover { background: var(--cream); }
+.card-img-wrap {
+  position: relative; overflow: hidden; height: 200px;
+}
+.card img {
+  width: 100%; height: 100%; object-fit: cover;
+  transition: transform 0.6s ease;
+}
+.card:hover img { transform: scale(1.08); }
+.card-cat {
+  position: absolute; top: 16px; left: 16px;
+  background: var(--gold); color: var(--brown-dark);
+  font-size: 10px; letter-spacing: 2px; text-transform: uppercase;
+  padding: 4px 10px;
+}
+.card-body { padding: 24px; }
+.card-name {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 22px; font-weight: 400; color: var(--brown-dark);
+  margin-bottom: 6px;
+}
+.card-row {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-top: 16px;
+}
+.card-price {
+  font-size: 18px; font-weight: 500; color: var(--brown-mid);
+}
+.card-price span { font-size: 13px; margin-right: 2px; }
+.add-btn {
+  width: 36px; height: 36px; border-radius: 50%;
+  background: var(--brown-dark); color: var(--cream);
+  border: none; cursor: pointer; font-size: 20px;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.3s; line-height: 1;
+}
+.add-btn:hover { background: var(--gold); color: var(--brown-dark); transform: scale(1.1); }
+
+@keyframes fadeUp {
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ─── CART DRAWER ─── */
+.cart-overlay {
+  position: fixed; inset: 0; background: rgba(44,26,14,0.4);
+  z-index: 200; opacity: 0; pointer-events: none;
+  transition: opacity 0.3s;
+}
+.cart-overlay.open { opacity: 1; pointer-events: all; }
+.cart-drawer {
+  position: fixed; top: 0; right: 0; bottom: 0;
+  width: 380px; background: var(--warm-white);
+  z-index: 201; transform: translateX(100%);
+  transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  display: flex; flex-direction: column;
+}
+.cart-drawer.open { transform: translateX(0); }
+.cart-header {
+  padding: 32px; border-bottom: 1px solid rgba(44,26,14,0.1);
+  display: flex; justify-content: space-between; align-items: center;
+}
+.cart-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 28px; font-weight: 300;
+}
+.cart-close {
+  width: 36px; height: 36px; border: 1px solid var(--brown-dark);
+  background: none; cursor: pointer; font-size: 18px;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--brown-dark); transition: all 0.3s;
+}
+.cart-close:hover { background: var(--brown-dark); color: var(--cream); }
+.cart-items { flex: 1; overflow-y: auto; padding: 24px 32px; }
+.cart-item {
+  display: flex; align-items: center; gap: 16px;
+  padding: 16px 0; border-bottom: 1px solid rgba(44,26,14,0.08);
+}
+.cart-item-info { flex: 1; }
+.cart-item-name {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 17px;
+}
+.cart-item-price { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+.cart-item-remove {
+  width: 24px; height: 24px; border: none; background: none;
+  cursor: pointer; color: var(--text-muted); font-size: 16px;
+  transition: color 0.2s;
+}
+.cart-item-remove:hover { color: var(--brown-dark); }
+.cart-footer { padding: 32px; border-top: 1px solid rgba(44,26,14,0.1); }
+.cart-total-row {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 24px;
+}
+.cart-total-label { font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: var(--text-muted); }
+.cart-total-val {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 32px; font-weight: 300;
+}
+.empty-cart { text-align: center; color: var(--text-muted); padding: 48px 0; }
+.empty-cart-icon { font-size: 48px; margin-bottom: 16px; }
+
+/* ─── ABOUT ─── */
+.about-section {
+  display: grid; grid-template-columns: 1fr 1fr;
+  min-height: 60vh;
+}
+.about-img-side {
+  position: relative; overflow: hidden;
+  background: var(--brown-dark);
+}
+.about-img-side img {
+  width: 100%; height: 100%; object-fit: cover; opacity: 0.6;
+}
+.about-img-text {
+  position: absolute; bottom: 48px; right: 0;
+  background: var(--gold); color: var(--brown-dark);
+  padding: 20px 32px; font-family: 'Cormorant Garamond', serif;
+  font-size: 20px; font-style: italic;
+}
+.about-content {
+  display: flex; flex-direction: column; justify-content: center;
+  padding: 80px 64px; background: var(--cream);
+}
+.about-content .section-tag { text-align: left; }
+.about-content .section-title { text-align: left; }
+.about-content .section-divider { margin-left: 0; }
+.about-body {
+  margin-top: 32px; font-size: 15px; line-height: 1.9;
+  color: var(--text-muted); max-width: 480px;
+}
+.about-values {
+  display: flex; gap: 32px; margin-top: 48px;
+}
+.value-item { display: flex; flex-direction: column; gap: 4px; }
+.value-num {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 40px; font-weight: 300; color: var(--gold);
+  line-height: 1;
+}
+.value-label { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--text-muted); }
+
+/* ─── CONTACT ─── */
+.contact-section {
+  background: var(--brown-dark); color: var(--cream);
+  padding: 80px 48px;
+}
+.contact-inner {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 80px;
+  max-width: 1100px; margin: auto;
+}
+.contact-section .section-tag { color: var(--gold-light); text-align: left; }
+.contact-section .section-title { color: var(--cream); text-align: left; }
+.contact-section .section-divider { margin-left: 0; background: var(--gold); }
+.contact-info { margin-top: 48px; display: flex; flex-direction: column; gap: 24px; }
+.contact-line { display: flex; align-items: flex-start; gap: 16px; }
+.contact-icon { font-size: 18px; margin-top: 2px; }
+.contact-detail-label {
+  font-size: 10px; letter-spacing: 2px; text-transform: uppercase;
+  color: rgba(255,249,240,0.5); margin-bottom: 4px;
+}
+.contact-detail-val { font-size: 15px; color: var(--cream); }
+.whatsapp-btn {
+  display: inline-flex; align-items: center; gap: 10px;
+  margin-top: 32px; padding: 14px 32px;
+  background: #25D366; color: white; text-decoration: none;
+  font-size: 12px; letter-spacing: 2px; text-transform: uppercase;
+  transition: opacity 0.3s;
+}
+.whatsapp-btn:hover { opacity: 0.85; }
+.map-wrap {
+  overflow: hidden;
+  border: 1px solid rgba(255,249,240,0.1);
+  height: 320px;
+}
+.map-wrap iframe { width: 100%; height: 100%; border: none; }
+
+/* ─── FOOTER ─── */
+footer {
+  background: #1a0d05; color: rgba(255,249,240,0.4);
+  text-align: center; padding: 24px;
+  font-size: 12px; letter-spacing: 1px;
+}
+
+/* ─── TOAST ─── */
+.toast {
+  position: fixed; bottom: 32px; left: 50%; transform: translateX(-50%) translateY(100px);
+  background: var(--brown-dark); color: var(--cream);
+  padding: 14px 28px; font-size: 13px; letter-spacing: 1px;
+  z-index: 999; transition: transform 0.4s cubic-bezier(0.4,0,0.2,1);
+  pointer-events: none;
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+
+/* ─── RESPONSIVE ─── */
+@media(max-width: 768px) {
+  nav { padding: 16px 24px; }
+  .nav-links { display: none; }
+  .hero { grid-template-columns: 1fr; }
+  .hero-right { height: 50vh; }
+  .hero-left { padding: 48px 24px; }
+  .hero-stats { gap: 24px; }
+  .products { padding: 0 16px; grid-template-columns: 1fr 1fr; }
+  .about-section { grid-template-columns: 1fr; }
+  .about-img-side { height: 300px; }
+  .about-content { padding: 48px 24px; }
+  .contact-inner { grid-template-columns: 1fr; gap: 40px; }
+  .contact-section { padding: 60px 24px; }
+  .filters { padding: 0 16px 32px; flex-wrap: wrap; }
+  .section-header { padding: 60px 24px 32px; }
+  .cart-drawer { width: 100%; }
+  .hero-badge { display: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- PAGE LOADER -->
+<div id="page-loader">
+  <div class="loader-bread">🥐</div>
+  <div class="loader-logo">SAW<span>AD</span></div>
+  <div class="loader-tagline">Freshly Baked Happiness</div>
+  <div class="loader-bar-wrap"><div class="loader-bar"></div></div>
+</div>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">SAWAD</div>
+  <ul class="nav-links">
+    <li><a href="#menu">Menu</a></li>
+    <li><a href="#about">About</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+  <button class="nav-cart" onclick="toggleCart()">
+    Cart <div class="cart-count" id="cart-count">0</div>
+  </button>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-left">
+    <div class="hero-tag">Est. Panipat, Haryana</div>
+    <h1 class="hero-title">Freshly<br>Baked<br><em>Happiness</em></h1>
+    <p class="hero-subtitle">Every loaf, cake, and bite crafted with passion. We bake daily using the finest ingredients so your every moment tastes extraordinary.</p>
+    <div class="hero-actions">
+      <button class="btn-primary" onclick="document.getElementById('menu').scrollIntoView({behavior:'smooth'})">Explore Menu</button>
+      <a href="https://wa.me/918809833410" class="btn-ghost" target="_blank">Order via WhatsApp</a>
+    </div>
+    <div class="hero-stats">
+      <div><div class="stat-num">12+</div><div class="stat-label">Products</div></div>
+      <div><div class="stat-num">100%</div><div class="stat-label">Fresh Daily</div></div>
+      <div><div class="stat-num">∞</div><div class="stat-label">Love in Every Bite</div></div>
+    </div>
+  </div>
+  <div class="hero-right">
+    <img class="hero-img" src="https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=900&auto=format&fit=crop" alt="Bakery">
+    <div class="hero-img-overlay"></div>
+    <div class="hero-badge">Baked Fresh Every Morning</div>
+  </div>
+</section>
+
+<!-- MENU -->
+<section class="products-section" id="menu">
+  <div class="section-header">
+    <div class="section-tag">Our Menu</div>
+    <h2 class="section-title">Crafted with <em>Love</em></h2>
+    <div class="section-divider"></div>
+  </div>
+  <div class="filters">
+    <button class="filter-btn active" onclick="filterItems('all', this)">All</button>
+    <button class="filter-btn" onclick="filterItems('cake', this)">Cakes</button>
+    <button class="filter-btn" onclick="filterItems('bread', this)">Breads</button>
+    <button class="filter-btn" onclick="filterItems('snack', this)">Snacks</button>
+  </div>
+  <div class="products" id="product-list"></div>
+</section>
+
+<!-- ABOUT -->
+<section class="about-section" id="about">
+  <div class="about-img-side">
+    <img src="https://images.unsplash.com/photo-1555507036-ab1f4038808a?w=800&auto=format&fit=crop" alt="Bakery">
+    <div class="about-img-text">Since our first loaf</div>
+  </div>
+  <div class="about-content">
+    <div class="section-tag">Our Story</div>
+    <h2 class="section-title">Born in <em>Panipat</em></h2>
+    <div class="section-divider"></div>
+    <p class="about-body">SAWAD was born in Panipat with one mission — to deliver fresh, premium bakery products. From celebration cakes to everyday breads, everything is baked daily with care and quality ingredients.</p>
+    <p class="about-body" style="margin-top:16px;">We believe food is not just taste, it is an experience. Every bite should feel special.</p>
+    <div class="about-values">
+      <div class="value-item">
+        <div class="value-num">100%</div>
+        <div class="value-label">Freshness</div>
+      </div>
+      <div class="value-item">
+        <div class="value-num">✦</div>
+        <div class="value-label">Quality</div>
+      </div>
+      <div class="value-item">
+        <div class="value-num">♥</div>
+        <div class="value-label">Trust</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section class="contact-section" id="contact">
+  <div class="contact-inner">
+    <div>
+      <div class="section-tag">Get In Touch</div>
+      <h2 class="section-title">Visit <em>Us</em></h2>
+      <div class="section-divider"></div>
+      <div class="contact-info">
+        <div class="contact-line">
+          <div class="contact-icon">📍</div>
+          <div>
+            <div class="contact-detail-label">Location</div>
+            <div class="contact-detail-val">Panipat, Haryana</div>
+          </div>
+        </div>
+        <div class="contact-line">
+          <div class="contact-icon">📞</div>
+          <div>
+            <div class="contact-detail-label">Phone</div>
+            <div class="contact-detail-val">+91 8809833410</div>
+          </div>
+        </div>
+      </div>
+      <a href="https://wa.me/918809833410" class="whatsapp-btn" target="_blank">
+        <span>💬</span> Order on WhatsApp
+      </a>
+    </div>
+    <div>
+      <div class="map-wrap">
+        <iframe src="https://maps.google.com/maps?q=Panipat&t=&z=13&ie=UTF8&iwloc=&output=embed"></iframe>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  © 2025 SAWAD Bakery · Panipat, Haryana · Freshness. Quality. Trust.
+</footer>
+
+<!-- CART OVERLAY & DRAWER -->
+<div class="cart-overlay" id="cart-overlay" onclick="toggleCart()"></div>
+<div class="cart-drawer" id="cart-drawer">
+  <div class="cart-header">
+    <div class="cart-title">Your Cart</div>
+    <button class="cart-close" onclick="toggleCart()">✕</button>
+  </div>
+  <div class="cart-items" id="cart-items-list">
+    <div class="empty-cart">
+      <div class="empty-cart-icon">🧺</div>
+      <p>Your cart is empty</p>
+    </div>
+  </div>
+  <div class="cart-footer">
+    <div class="cart-total-row">
+      <div class="cart-total-label">Total</div>
+      <div class="cart-total-val">₹<span id="cart-total">0</span></div>
+    </div>
+    <button class="btn-primary" style="width:100%;padding:16px;" onclick="sendToWhatsApp()">Place Order via WhatsApp</button>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- VOICEFLOW CHATBOT -->
+<script type="text/javascript">
+  (function(d, t) {
+    var v = d.createElement(t), s = d.getElementsByTagName(t)[0];
+    v.onload = function() {
+      window.voiceflow.chat.load({
+        verify: { projectID: '69f1138afd7b7157414fa824' },
+        url: 'https://general-runtime.voiceflow.com',
+        versionID: 'production',
+        voice: {
+          url: "https://runtime-api.voiceflow.com"
+        }
+      });
+    }
+    v.src = "https://cdn.voiceflow.com/widget-next/bundle.mjs";
+    v.type = "text/javascript";
+    s.parentNode.insertBefore(v, s);
+  })(document, 'script');
+</script>
+
+<script>
+/* ── PAGE LOADER ── */
+window.addEventListener('load', () => {
+  const loader = document.getElementById('page-loader');
+  setTimeout(() => { loader.classList.add('hidden'); }, 1800);
+});
+
+/* ── PRODUCTS ── */
+const products = [
+  {name:"Chocolate Cake",price:650,cat:"cake",img:"https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=500&auto=format&fit=crop"},
+  {name:"Red Velvet Cake",price:700,cat:"cake",img:"https://images.unsplash.com/photo-1614707267537-b85aaf00c4b7?w=500&auto=format&fit=crop"},
+  {name:"Cheesecake",price:300,cat:"cake",img:"https://images.unsplash.com/photo-1565958011703-44f9829ba187?w=500&auto=format&fit=crop"},
+  {name:"Bread",price:85,cat:"bread",img:"https://images.unsplash.com/photo-1509440159596-0249088772ff?w=500&auto=format&fit=crop"},
+  {name:"Garlic Bread",price:120,cat:"bread",img:"https://images.unsplash.com/photo-1608198093002-ad4e005484ec?w=500&auto=format&fit=crop"},
+  {name:"Croissant",price:110,cat:"bread",img:"https://images.unsplash.com/photo-1555507036-ab1f4038808a?w=500&auto=format&fit=crop"},
+  {name:"Donut",price:60,cat:"snack",img:"https://images.unsplash.com/photo-1551024601-bec78aea704b?w=500&auto=format&fit=crop"},
+  {name:"Cookies",price:250,cat:"snack",img:"https://images.unsplash.com/photo-1558961363-fa8fdf82db35?w=500&auto=format&fit=crop"},
+  {name:"Brownie",price:150,cat:"snack",img:"https://images.unsplash.com/photo-1606313564200-e75d5e30476c?w=500&auto=format&fit=crop"},
+  {name:"Muffin",price:70,cat:"snack",img:"https://images.unsplash.com/photo-1587668178277-295251f900ce?w=500&auto=format&fit=crop"},
+  {name:"Sandwich",price:180,cat:"snack",img:"https://images.unsplash.com/photo-1550317138-10000687a72b?w=500&auto=format&fit=crop"},
+  {name:"Pizza Bread",price:200,cat:"snack",img:"https://images.unsplash.com/photo-1594007654729-407eedc4be65?w=500&auto=format&fit=crop"},
+];
+
+const catLabels = {cake:"Cake",bread:"Bread",snack:"Snack"};
+let cart = [];
+
+function displayProducts(list) {
+  const container = document.getElementById("product-list");
+  container.innerHTML = "";
+  list.forEach((p, i) => {
+    const card = document.createElement("div");
+    card.className = "card";
+    card.style.animationDelay = (i * 0.05) + "s";
+    card.innerHTML = `
+      <div class="card-img-wrap">
+        <img src="${p.img}" alt="${p.name}" loading="lazy">
+        <div class="card-cat">${catLabels[p.cat]}</div>
+      </div>
+      <div class="card-body">
+        <div class="card-name">${p.name}</div>
+        <div class="card-row">
+          <div class="card-price"><span>₹</span>${p.price}</div>
+          <button class="add-btn" onclick="addToCart(this,'${p.name}',${p.price})" title="Add to cart">+</button>
+        </div>
+      </div>`;
+    container.appendChild(card);
+  });
+}
+
+displayProducts(products);
+
+function filterItems(cat, btn) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  displayProducts(cat === 'all' ? products : products.filter(p => p.cat === cat));
+}
+
+/* ── FLY-TO-CART ANIMATION ── */
+function flyToCart(btnEl) {
+  const btnRect = btnEl.getBoundingClientRect();
+  const cartBtn = document.querySelector('.nav-cart');
+  const cartRect = cartBtn.getBoundingClientRect();
+
+  const dot = document.createElement('div');
+  dot.className = 'fly-item';
+  dot.style.cssText = `left:${btnRect.left + btnRect.width/2 - 7}px;top:${btnRect.top + btnRect.height/2 - 7}px;`;
+  document.body.appendChild(dot);
+
+  const startX = btnRect.left + btnRect.width/2 - 7;
+  const startY = btnRect.top  + btnRect.height/2 - 7;
+  const endX   = cartRect.left + cartRect.width/2 - 7;
+  const endY   = cartRect.top  + cartRect.height/2 - 7;
+
+  const duration = 600;
+  const start = performance.now();
+
+  function step(now) {
+    const progress = Math.min((now - start) / duration, 1);
+    const ease = 1 - Math.pow(1 - progress, 3);
+    const arcY = startY + (endY - startY) * ease - Math.sin(progress * Math.PI) * 80;
+    const x    = startX + (endX - startX) * ease;
+    const scale = 1 - progress * 0.5;
+    dot.style.left      = x + 'px';
+    dot.style.top       = arcY + 'px';
+    dot.style.transform = `scale(${scale})`;
+    dot.style.opacity   = String(1 - progress * 0.3);
+    if (progress < 1) { requestAnimationFrame(step); }
+    else {
+      dot.remove();
+      bounceCartCount();
+    }
+  }
+  requestAnimationFrame(step);
+}
+
+/* ── CART COUNT BOUNCE ── */
+function bounceCartCount() {
+  const cc = document.getElementById('cart-count');
+  cc.classList.remove('bounce');
+  void cc.offsetWidth; // reflow
+  cc.classList.add('bounce');
+  cc.addEventListener('animationend', () => cc.classList.remove('bounce'), {once:true});
+}
+
+/* ── RIPPLE ON BTN ── */
+function addRipple(btn, e) {
+  const r = document.createElement('span');
+  r.className = 'ripple';
+  const size = Math.max(btn.offsetWidth, btn.offsetHeight);
+  r.style.width = r.style.height = size + 'px';
+  r.style.left = (e.offsetX - size/2) + 'px';
+  r.style.top  = (e.offsetY - size/2) + 'px';
+  btn.appendChild(r);
+  r.addEventListener('animationend', () => r.remove());
+}
+
+/* ── ADD TO CART ── */
+function addToCart(btnEl, name, price) {
+  addRipple(btnEl, event);
+  btnEl.classList.remove('added');
+  void btnEl.offsetWidth;
+  btnEl.classList.add('added');
+  btnEl.addEventListener('animationend', () => btnEl.classList.remove('added'), {once:true});
+
+  flyToCart(btnEl);
+  cart.push({name, price});
+  updateCartCount();
+  showToast(`${name} added to cart`);
+}
+
+/* ── UPDATE COUNT ONLY (no full redraw) ── */
+function updateCartCount() {
+  const total = cart.reduce((s, i) => s + i.price, 0);
+  document.getElementById('cart-total').textContent = total;
+  document.getElementById('cart-count').textContent = cart.length;
+  animateTotalPop();
+}
+
+function animateTotalPop() {
+  const tv = document.querySelector('.cart-total-val');
+  tv.classList.remove('pop');
+  void tv.offsetWidth;
+  tv.classList.add('pop');
+  tv.addEventListener('animationend', () => tv.classList.remove('pop'), {once:true});
+}
+
+/* ── REMOVE FROM CART ── */
+function removeFromCart(idx) {
+  const items = document.querySelectorAll('#cart-items-list .cart-item');
+  const target = items[idx];
+  if (target) {
+    target.classList.add('removing');
+    target.addEventListener('animationend', () => {
+      cart.splice(idx, 1);
+      renderCartItems();
+      updateCartCount();
+    }, {once:true});
+  }
+}
+
+/* ── RENDER CART ITEMS ── */
+function renderCartItems() {
+  const list = document.getElementById('cart-items-list');
+  if (cart.length === 0) {
+    list.innerHTML = `<div class="empty-cart"><div class="empty-cart-icon">🧺</div><p>Your cart is empty</p></div>`;
+    return;
+  }
+  list.innerHTML = cart.map((item, i) => `
+    <div class="cart-item" style="animation-delay:${i*0.05}s">
+      <div class="cart-item-info">
+        <div class="cart-item-name">${item.name}</div>
+        <div class="cart-item-price">₹${item.price}</div>
+      </div>
+      <button class="cart-item-remove" onclick="removeFromCart(${i})">✕</button>
+    </div>`).join('');
+}
+
+/* ── TOGGLE CART ── */
+function toggleCart() {
+  const drawer  = document.getElementById('cart-drawer');
+  const overlay = document.getElementById('cart-overlay');
+  const opening = !drawer.classList.contains('open');
+  drawer.classList.toggle('open');
+  overlay.classList.toggle('open');
+  if (opening) renderCartItems();
+}
+
+/* ── WHATSAPP ORDER ── */
+function sendToWhatsApp() {
+  if (cart.length === 0) {
+    const drawer = document.getElementById('cart-drawer');
+    drawer.classList.remove('shake');
+    void drawer.offsetWidth;
+    drawer.classList.add('shake');
+    drawer.addEventListener('animationend', () => drawer.classList.remove('shake'), {once:true});
+    showToast('Add items first!');
+    return;
+  }
+  let msg = "Hello SAWAD Bakery! I'd like to order:%0A%0A";
+  cart.forEach((c, i) => { msg += `${i+1}. ${c.name} — ₹${c.price}%0A`; });
+  msg += `%0ATotal: ₹${cart.reduce((s,i) => s+i.price, 0)}`;
+  window.open(`https://wa.me/918809833410?text=${msg}`, '_blank');
+}
+
+/* ── TOAST ── */
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+</script>
+</body>
+</html>
